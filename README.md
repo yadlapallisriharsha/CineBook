@@ -14,7 +14,7 @@ docker compose up --build
 
 | What | URL |
 |---|---|
-| Website | http://localhost:3000 |
+| Website | http://localhost:3001 |
 | API | http://localhost:8080 |
 | Swagger UI (API docs) | http://localhost:8080/swagger-ui.html |
 
