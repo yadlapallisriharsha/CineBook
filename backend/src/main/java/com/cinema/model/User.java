@@ -20,6 +20,9 @@ public class User {
     @Column(nullable = false, unique = true, length = 150)
     private String email;
 
+    @Column(length = 20)
+    private String phone;                 // optional mobile number
+
     @Column(name = "password_hash", nullable = false)
     private String passwordHash;
 

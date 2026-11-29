@@ -4,6 +4,7 @@ import com.cinema.dto.Dtos.*;
 import com.cinema.exception.ApiException;
 import com.cinema.model.*;
 import com.cinema.repository.*;
+import com.cinema.service.NotificationService.BookingEvent;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.PageRequest;
@@ -32,6 +33,7 @@ public class ReservationService {
     private final UserRepository users;
     private final PaymentRepository payments;
     private final PaymentGateway gateway;
+    private final org.springframework.context.ApplicationEventPublisher events;
 
     /**
      * Step 1 - hold the seats (status PENDING, expires in HOLD_MINUTES). All seats or none.
@@ -104,6 +106,7 @@ public class ReservationService {
         r.setStatus(ReservationStatus.CONFIRMED);
         r.setExpiresAt(null);
         reservations.save(r);
+        events.publishEvent(bookingEvent("CONFIRMED", r, ref));   // sent after commit, in the background
         return toResponse(r, false, ref);
     }
 
@@ -141,6 +144,15 @@ public class ReservationService {
         r.getSeats().clear();                  // orphanRemoval deletes the rows -> seats become free again
         reservations.save(r);
         return toResponse(r, false, ref);
+    }
+
+    private BookingEvent bookingEvent(String type, Reservation r, String ref) {
+        var st = r.getShowtime();
+        var hall = st.getHall();
+        return new BookingEvent(type, r.getId(), r.getUser().getName(), r.getUser().getEmail(), r.getUser().getPhone(),
+                st.getMovie().getTitle(), hall.getTheater() == null ? "" : hall.getTheater().getName() + ", " + hall.getTheater().getCity(),
+                hall.getName(), st.getStartTime(),
+                r.getSeats().stream().map(x -> x.getSeat().label()).sorted().toList(), r.getTotalPrice(), ref);
     }
 
     /** Releases seats of PENDING reservations whose hold ran out. Called by the scheduler and before every booking. */
